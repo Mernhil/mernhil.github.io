@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mernhil games and apps</title>
+<meta name="description" content="Games and apps from Mernhil, made with Claude and ChatGPT. Watch them, play some in the browser, download the rest, and see what changed.">
+<meta name="theme-color" content="#2a0710">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 3h19l7 7v19H3z' fill='%23ffb02e'/%3E%3Cpath d='M8 24V11l8 8 8-8v13' fill='none' stroke='%232a0710' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Onest:wght@400..700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#library">Skip to all projects</a>
+<header class="top">
+  <a class="logo" href="#" aria-label="Mernhil, back to the start">Mernhil</a>
+  <nav aria-label="Main"><a href="#library">Games</a><a href="#apps">Apps</a><a href="#updates">Updates</a></nav>
+</header>
+<main>
+<section class="stage" aria-label="Featured games" aria-roledescription="carousel">
+  <img id="still" alt=""><canvas id="gl" aria-hidden="true"></canvas><div class="melt"></div>
+  <h1>Games and apps by Mernhil, built with Claude and ChatGPT</h1>
+  <div class="slate">
+    <h2 class="big" id="heroName"></h2>
+    <p id="heroLine"></p>
+    <div class="row" id="heroBtns"></div>
+  </div>
+  <div class="reel"><button id="pause" class="round" aria-label="Pause the slideshow"></button><div id="reel"></div></div>
+</section>
+<section class="band" id="library">
+  <h2 class="head">Pick a world</h2>
+  <div class="tools">
+    <div class="seg" id="maker" role="group" aria-label="Made with"></div>
+    <div class="seg" id="get" role="group" aria-label="Availability"></div>
+    <input id="q" type="search" placeholder="Search" aria-label="Search games">
+  </div>
+  <p id="count" aria-live="polite"></p>
+  <div class="grid" id="grid"></div>
+</section>
+<section class="band apps" id="apps">
+  <h2 class="head">Apps for collectors and battlers</h2>
+  <p class="lede">Fan-made companions for Pokémon and trading cards.</p>
+  <div class="shelf" id="shelf"></div>
+</section>
+<section class="band ups" id="updates">
+  <h2 class="head">What changed</h2>
+  <p class="lede">Each block is one change, stacked on the day it was made. Pick a day to read it.</p>
+  <div class="scroll"><div class="sky" id="sky"></div></div>
+  <div class="tools"><label for="who">Show updates for</label><select id="who"></select></div>
+  <div id="log"></div>
+  <button class="btn" id="more">Show older updates</button>
+</section>
+</main>
+<footer class="band"><p class="logo">Mernhil</p><p id="foot"></p></footer>
+<dialog id="sheet" aria-labelledby="sheetName"></dialog>
+<div id="toast" role="status"></div>
+<noscript><p style="padding:2rem">This page needs JavaScript to show the projects.</p></noscript>
+<script src="data.js"></script>
+<script src="stage.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
