@@ -88,7 +88,7 @@ if (!calm) { const io = new IntersectionObserver(([e]) => { if (!e.isIntersectin
 /* ---------- project sheet ---------- */
 let from = null, film = null;
 const hush = () => sheet.querySelectorAll('video').forEach(v => v.pause());
-function fill(p) { sheet.style.cssText = css(p); const media = [...(p.clip ? [{v:p.clip}] : []), ...(p.film ? [{v:p.film.src, sound:1}] : []), ...(p.img || []).map(i => ({i}))];
+function fill(p) { sheet.style.cssText = css(p); const media = [...(p.clip ? [{v:p.clip}] : []), ...(p.film ? [{v:p.film.src, sound:1}] : []), ...(p.clips || []).map(v => ({v})), ...(p.img || []).map(i => ({i}))];
   const files = (p.dl || []).map(f => { const u = link(p, f), t = `<span>${u ? 'Download' : 'Download coming to itch.io'}<small>${esc(f.label)}, ${esc(f.ver)}, ${day(f.date)}</small></span><span>${size(f.mb)}</span>`; return u ? `<a class="btn" data-dl="${f.id}" href="${esc(u)}">${t}</a>` : `<div class="btn off">${t}</div>`; }).join('');
   const waits = p.dl?.length && !canGet(p);
   sheet.innerHTML = `<button class="round close" aria-label="Close ${esc(p.name)}"></button><div class="view"></div>${p.cap ? '<p class="cap"></p>' : ''}${media.length > 1 ? `<div class="thumbs">${media.map((m, i) => `<button ${m.sound ? 'class="film" ' : ''}aria-label="${m.sound ? 'Teaser with sound' : 'Picture ' + (i + 1)}" style="background-image:url(media/${m.v ? m.v + '-poster' : m.i}.webp)"></button>`).join('')}</div>` : ''}
