@@ -12,9 +12,9 @@ let local = {files:[], play:[]};
 const link = (p, f) => f.url || (local.files.includes(f.id) ? '/dl/' + f.id : p.itchLive ? `https://${ITCH_USER}.itch.io/${p.itch}` : '');
 const playUrl = p => p.play && local.play.includes(p.play) ? `/play/${p.play}/` : p.playUrl || '';
 const canGet = p => (p.dl || []).some(f => link(p, f)), canPlay = p => !!playUrl(p);
-const buttons = p => { const f = (p.dl || []).find(f => link(p, f)); let h = '';
-  if (f) h += `<a class="btn" data-dl="${f.id}" href="${esc(link(p, f))}">Download for Windows, ${size(f.mb)}</a>`;
-  if (canPlay(p)) h += `<a class="btn ${f ? 'alt' : ''}" href="${playUrl(p)}" target="_blank" rel="noopener">Play in the browser</a>`;
+const buttons = p => { const f = (p.dl || []).find(f => link(p, f)); let h = p.film ? `<a class="btn" data-watch="${p.id}" href="#${p.id}">Watch the teaser</a>` : '';
+  if (f) h += `<a class="btn ${h ? 'alt' : ''}" data-dl="${f.id}" href="${esc(link(p, f))}">Download for Windows, ${size(f.mb)}</a>`;
+  if (canPlay(p)) h += `<a class="btn ${h ? 'alt' : ''}" href="${playUrl(p)}" target="_blank" rel="noopener">Play in the browser</a>`;
   return h + `<a class="btn ${h ? 'alt' : ''}" href="#${p.id}">See more</a>`; };
 
 /* ---------- stage ---------- */
@@ -54,17 +54,21 @@ addEventListener('resize', () => at >= 0 && fitName($('#heroName')));
 addEventListener('scroll', () => $('.top').classList.toggle('solid', scrollY > innerHeight * .7), {passive:true});
 
 /* ---------- library ---------- */
+const sheet = $('#sheet');
 const morph = fn => document.startViewTransition && !calm ? document.startViewTransition(fn) : (fn(), null);
 const pick = {maker:'all', get:'all', q:''};
 const seg = (id, o) => { $('#' + id).innerHTML = Object.entries(o).map(([k, v]) => `<button data-k="${k}" aria-pressed="${pick[id] === k}">${v}</button>`).join(''); $('#' + id).onclick = e => { const k = e.target.dataset.k; if (!k) return; pick[id] = k; for (const b of $('#' + id).children) b.setAttribute('aria-pressed', b.dataset.k === k); morph(grid); }; };
 seg('maker', {all:'Everything', claude:'Claude', chatgpt:'ChatGPT', both:'Made by both'}); seg('get', {all:'Any stage', play:'Plays in browser', dl:'Has a download'});
 $('#q').oninput = e => { pick.q = e.target.value.trim().toLowerCase(); grid(); };
-const art = p => p.img?.length ? `<img src="media/${p.img[0]}.webp" alt="" loading="lazy">${p.clip ? `<video data-src="media/${p.clip}.mp4" muted loop playsinline preload="none"></video>` : ''}` : `<span class="poster" aria-hidden="true">${esc(p.name)}</span>`;
-const card = p => `<a class="card ${p.size}" href="#${p.id}" data-id="${p.id}" style="${css(p)};view-transition-name:c-${p.id}"><div class="pic ${PIX.has(p.id) ? 'px' : ''}">${art(p)}<span class="tag">${canPlay(p) ? 'Play now' : canGet(p) ? 'Download' : esc(p.status)}</span></div><div class="info"><h3>${esc(p.name)}</h3><p>${esc(p.line)}</p></div></a>`;
+const art = p => p.img?.length ? `<img src="media/${p.img[0]}.webp" alt="" loading="lazy">${p.clip ? `<video data-src="media/${p.clip}-tile.mp4" muted loop playsinline preload="none"></video>` : ''}` : `<span class="poster" aria-hidden="true">${esc(p.name)}</span>`;
+const card = p => `<a class="card ${p.size}" href="#${p.id}" data-id="${p.id}" style="${css(p)};view-transition-name:c-${p.id}"><div class="pic ${PIX.has(p.id) ? 'px' : ''}">${art(p)}<span class="tag">${canPlay(p) ? 'Play now' : canGet(p) ? 'Download' : esc(p.tag || (/^Playable/.test(p.status) ? 'Not out yet' : p.status))}</span></div><div class="info"><h3>${esc(p.name)}</h3><p>${esc(p.line)}</p></div></a>`;
 function grid() { const L = D.filter(p => p.kind !== 'app' && (pick.maker === 'all' || p.by === pick.maker) && (pick.get === 'all' || (pick.get === 'play' ? canPlay(p) : canGet(p))) && (!pick.q || [p.name, p.line, p.tech, ...p.about].join(' ').toLowerCase().includes(pick.q)));
-  $('#count').textContent = `${L.length} ${L.length === 1 ? 'project' : 'projects'}`; $('#grid').classList.toggle('flat', L.length < D.filter(p => p.kind !== 'app').length); $('#grid').innerHTML = L.map(card).join('') || '<p class="empty">Nothing matches. Clear the search or choose Everything.</p>'; }
+  $('#count').textContent = `${L.length} ${L.length === 1 ? 'game or tool' : 'games, mods and tools'}`; $('#grid').classList.toggle('flat', L.length < D.filter(p => p.kind !== 'app').length); $('#grid').innerHTML = L.map(card).join('') || '<p class="empty">Nothing matches. Clear the search or choose Everything.</p>'; glance(); }
 const hov = (e, x) => { const c = e.target.closest?.('.card'); if (!c || c.contains(e.relatedTarget)) return; const v = c.querySelector('video'); if (!v || calm) return; if (x) { v.src ||= v.dataset.src; v.play().then(() => v.classList.add('on')).catch(() => {}); } else { v.classList.remove('on'); v.pause(); } };
 $('#grid').addEventListener('mouseover', e => hov(e, 1)); $('#grid').addEventListener('mouseout', e => hov(e, 0));
+// No mouse means no hover: on a phone the tile in the middle of the screen moves by itself, one at a time.
+const mid = matchMedia('(hover:none)').matches && !calm && !navigator.connection?.saveData ? new IntersectionObserver(L => L.forEach(e => hov({target:e.target}, e.isIntersecting && !sheet.open)), {rootMargin:'-45% 0px -45% 0px'}) : null;
+function glance() { if (!mid) return; mid.disconnect(); for (const c of document.querySelectorAll('.card')) mid.observe(c); }
 $('#shelf').innerHTML = D.filter(p => p.kind === 'app').map(p => `<a class="app" href="#${p.id}" style="${css(p)}"><img src="icons/${p.icon}.webp" alt="" width="76" height="76" loading="lazy"><div><h3>${esc(p.name)}</h3><p>${esc(p.line)}</p></div></a>`).join('');
 
 /* ---------- updates ---------- */
@@ -82,29 +86,32 @@ sky(); log(); $('.scroll').scrollLeft = 9999;
 if (!calm) { const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); [...$('#sky').children].forEach((b, i) => [...b.children].forEach((k, j) => k.animate([{transform:'translateY(-260px)', opacity:0}, {transform:'none', opacity:1}], {duration:420, delay:i * 28 + Math.min(j * 9, 500), easing:'cubic-bezier(.3,0,.6,1)', fill:'backwards'}))); }, {threshold:.4}); io.observe($('#sky')); }
 
 /* ---------- project sheet ---------- */
-const sheet = $('#sheet'); let from = null;
-function fill(p) { sheet.style.cssText = css(p); const media = [...(p.clip ? [{v:p.clip}] : []), ...(p.img || []).map(i => ({i}))];
+let from = null, film = null;
+const hush = () => sheet.querySelectorAll('video').forEach(v => v.pause());
+function fill(p) { sheet.style.cssText = css(p); const media = [...(p.clip ? [{v:p.clip}] : []), ...(p.film ? [{v:p.film.src, sound:1}] : []), ...(p.img || []).map(i => ({i}))];
   const files = (p.dl || []).map(f => { const u = link(p, f), t = `<span>${u ? 'Download' : 'Download coming to itch.io'}<small>${esc(f.label)}, ${esc(f.ver)}, ${day(f.date)}</small></span><span>${size(f.mb)}</span>`; return u ? `<a class="btn" data-dl="${f.id}" href="${esc(u)}">${t}</a>` : `<div class="btn off">${t}</div>`; }).join('');
   const waits = p.dl?.length && !canGet(p);
-  sheet.innerHTML = `<button class="round close" aria-label="Close ${esc(p.name)}"></button><div class="view"></div>${media.length > 1 ? `<div class="thumbs">${media.map((m, i) => `<button aria-label="Picture ${i + 1}" style="background-image:url(media/${m.v ? m.v + '-poster' : m.i}.webp)"></button>`).join('')}</div>` : ''}
+  sheet.innerHTML = `<button class="round close" aria-label="Close ${esc(p.name)}"></button><div class="view"></div>${p.cap ? '<p class="cap"></p>' : ''}${media.length > 1 ? `<div class="thumbs">${media.map((m, i) => `<button ${m.sound ? 'class="film" ' : ''}aria-label="${m.sound ? 'Teaser with sound' : 'Picture ' + (i + 1)}" style="background-image:url(media/${m.v ? m.v + '-poster' : m.i}.webp)"></button>`).join('')}</div>` : ''}
   <div class="body"><h2 class="big" id="sheetName">${esc(p.name)}</h2><div><p class="say">${esc(p.line)}</p>${p.about.map(a => `<p>${esc(a)}</p>`).join('')}</div>
-  <div><div class="files">${canPlay(p) ? `<a class="btn" href="${playUrl(p)}" target="_blank" rel="noopener"><span>Play in the browser<small>Nothing to install</small></span></a>` : ''}${files}</div>${waits ? '<p>The download opens when its itch.io page goes live.</p>' : ''}${!p.dl && !canPlay(p) ? '<p>There is nothing to download yet. New builds appear here first.</p>' : ''}${p.note && canGet(p) ? `<p>${esc(p.note)}</p>` : ''}
-  <dl class="facts"><dt>Stage</dt><dd>${esc(p.status)}</dd><dt>Made with</dt><dd>${MADE[p.by]}</dd><dt>Built in</dt><dd>${esc(p.tech)}</dd></dl></div>
+  <div><div class="files">${p.film ? `<button class="btn" data-watch="${p.id}"><span>Watch the teaser<small>${p.film.sec} seconds, with sound</small></span></button>` : ''}${canPlay(p) ? `<a class="btn" href="${playUrl(p)}" target="_blank" rel="noopener"><span>Play in the browser<small>Nothing to install</small></span></a>` : ''}${files}</div>${waits ? '<p>The download opens when its itch.io page goes live.</p>' : ''}${!p.dl && !canPlay(p) ? '<p>There is nothing to download yet. New builds appear here first.</p>' : ''}${p.note && canGet(p) ? `<p>${esc(p.note)}</p>` : ''}
+  <dl class="facts"><dt>Stage</dt><dd>${esc(p.status)}</dd><dt>Made with</dt><dd>${MADE[p.by]}</dd><dt>Built in</dt><dd>${esc(p.tech)}</dd>${p.credit ? `<dt>Thanks to</dt><dd class="thanks">${esc(p.credit).replace(/https:\/\/[^\s),]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.slice(8).replace(/\/$/, '')}</a>`)}</dd>` : ''}</dl></div>
   <div class="hist"><h3>What changed</h3>${p.up.map(u => `<section><div><b>${day(u.d)}</b>${u.v ? `<br>${esc(u.v)}` : ''}</div><ul>${u.t.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>`).join('')}</div></div>`;
   const view = sheet.querySelector('.view'), th = [...sheet.querySelectorAll('.thumbs button')];
-  const set = i => { const m = media[i]; view.innerHTML = !m ? (p.icon ? `<img class="icon" src="icons/${p.icon}.webp" alt="">` : `<span class="poster">${esc(p.name)}</span>`) : m.v ? `<video src="media/${m.v}.mp4" poster="media/${m.v}-poster.webp" muted loop playsinline controls ${calm ? '' : 'autoplay'} aria-label="${esc(p.name)} gameplay"></video>` : `<img class="${PIX.has(p.id) ? 'px' : ''}" src="media/${m.i}.webp" alt="${esc(p.name)}, picture ${i + 1}">`; th.forEach((b, j) => b.setAttribute('aria-pressed', i === j)); };
-  th.forEach((b, i) => b.onclick = () => set(i)); set(0); sheet.querySelector('.close').onclick = shut; sheet.scrollTop = 0; }
+  const set = i => { const m = media[i], cap = sheet.querySelector('.cap'); hush(); if (cap) cap.textContent = p.cap[m.v || m.i] || '\u00a0'; view.innerHTML = !m ? (p.icon ? `<img class="icon" src="icons/${p.icon}.webp" alt="">` : `<span class="poster">${esc(p.name)}</span>`) : m.sound ? `<video src="media/${m.v}.mp4" poster="media/${m.v}-poster.webp" playsinline controls preload="none" aria-label="${esc(p.name)} teaser"></video>` : m.v ? `<video src="media/${m.v}.mp4" poster="media/${m.v}-poster.webp" muted loop playsinline controls ${calm ? '' : 'autoplay'} aria-label="${esc(p.name)} gameplay"></video>` : `<img class="${PIX.has(p.id) ? 'px' : ''}" src="media/${m.i}.webp" alt="${esc(p.name)}, picture ${i + 1}">`; th.forEach((b, j) => b.setAttribute('aria-pressed', i === j)); };
+  th.forEach((b, i) => b.onclick = () => set(i)); set(0); film = () => { set(media.findIndex(m => m.sound)); view.scrollIntoView({block:'nearest'}); view.querySelector('video').play().catch(() => {}); }; sheet.querySelector('.close').onclick = shut; sheet.scrollTop = 0; }
 function shut() { history.replaceState(null, '', location.pathname + location.search); route(); }
 function route() { const p = by[location.hash.slice(1)], c = p && document.querySelector(`.card[data-id="${p.id}"]`);
   if (p) { from = sheet.open ? from : document.activeElement; const vis = c && c.getBoundingClientRect().bottom > 0 && c.getBoundingClientRect().top < innerHeight;
-    if (vis && !sheet.open) { const name = c.style.viewTransitionName; morph(() => { c.style.viewTransitionName = 'none'; fill(p); sheet.showModal(); sheet.style.viewTransitionName = name; })?.finished.finally(() => { sheet.style.viewTransitionName = ''; c.style.viewTransitionName = name; }); }
-    else { fill(p); if (!sheet.open) sheet.showModal(); } document.title = p.name + ', by Mernhil'; root.style.overflow = 'hidden'; }
-  else if (sheet.open) { morph(() => { sheet.close(); sheet.innerHTML = ''; root.style.overflow = ''; }); document.title = 'Mernhil games and apps'; from?.focus?.({preventScroll:true}); }
+    if (vis && !sheet.open) { const name = c.style.viewTransitionName; morph(() => { c.style.viewTransitionName = 'none'; fill(p); sheet.showModal(); sheet.scrollTop = 0; sheet.style.viewTransitionName = name; })?.finished.finally(() => { sheet.style.viewTransitionName = ''; c.style.viewTransitionName = name; }); }
+    else { fill(p); if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; } document.querySelectorAll('.card video.on').forEach(v => { v.classList.remove('on'); v.pause(); }); document.title = p.name + ', by Mernhil'; root.style.overflow = 'hidden'; }
+  else if (sheet.open) { hush(); morph(() => { sheet.close(); sheet.innerHTML = ''; root.style.overflow = ''; glance(); }); document.title = 'Mernhil games and apps'; from?.focus?.({preventScroll:true}); }
   wake(); }
 sheet.addEventListener('cancel', e => { e.preventDefault(); shut(); }); addEventListener('hashchange', route);
+// The teaser starts inside the click itself, otherwise phones refuse to play it with sound.
+document.addEventListener('click', e => { const w = e.target.closest('[data-watch]'); if (!w) return; e.preventDefault(); if (!sheet.open) { history.pushState(null, '', '#' + w.dataset.watch); route(); } film(); });
 let tt; document.addEventListener('click', e => { const a = e.target.closest('[data-dl]'); if (!a) return; const f = D.flatMap(p => p.dl || []).find(f => f.id === a.dataset.dl); const T = $('#toast'); (sheet.open ? sheet : document.body).append(T); T.textContent = a.getAttribute('href').startsWith('/dl/') ? `Download started, ${size(f.mb)}` : 'Opening the download page'; requestAnimationFrame(() => T.classList.add('on')); clearTimeout(tt); tt = setTimeout(() => T.classList.remove('on'), 3500); });
 
 /* ---------- start ---------- */
 const n = k => D.filter(k).length; $('#foot').textContent = `${D.length} projects so far: ${n(p => p.by === 'claude')} made with Claude, ${n(p => p.by === 'chatgpt')} with ChatGPT and ${n(p => p.by === 'both')} with both. Latest change on ${day(U[0].d)}.`;
-(async () => { if (['localhost', '127.0.0.1'].includes(location.hostname) && location.search !== '?public') try { local = await (await fetch('local.json')).json(); } catch {} grid(); setPlay(playing); await Promise.race([document.fonts.load('900 100px Anybody'), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); go(0); route(); })();
+(async () => { if (['localhost', '127.0.0.1'].includes(location.hostname) && location.search !== '?public') try { local = await (await fetch('local.json')).json(); } catch {} if (!D.some(canPlay)) $('#get [data-k=play]').remove(); grid(); setPlay(playing); await Promise.race([document.fonts.load('900 100px Anybody'), new Promise(r => setTimeout(r, 500))]).catch(() => {}); document.fonts.ready.then(() => at >= 0 && fitName($('#heroName'))); go(0); route(); })();
 }
