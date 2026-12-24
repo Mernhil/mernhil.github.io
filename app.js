@@ -60,9 +60,18 @@ const pick = {maker:'all', get:'all', q:''};
 const seg = (id, o) => { $('#' + id).innerHTML = Object.entries(o).map(([k, v]) => `<button data-k="${k}" aria-pressed="${pick[id] === k}">${v}</button>`).join(''); $('#' + id).onclick = e => { const k = e.target.dataset.k; if (!k) return; pick[id] = k; for (const b of $('#' + id).children) b.setAttribute('aria-pressed', b.dataset.k === k); morph(grid); }; };
 seg('maker', {all:'Everything', claude:'Claude', chatgpt:'ChatGPT', both:'Made by both'}); seg('get', {all:'Any stage', play:'Plays in browser', dl:'Has a download'});
 $('#q').oninput = e => { pick.q = e.target.value.trim().toLowerCase(); grid(); };
+$('#clear').onclick = () => {
+  Object.assign(pick, {maker:'all', get:'all', q:''});
+  for (const b of document.querySelectorAll('#library [data-k]')) b.setAttribute('aria-pressed', b.dataset.k === 'all');
+  $('#q').value = '';
+  $('#q').focus({preventScroll:true});
+  morph(grid);
+};
 const art = p => p.img?.length ? `<img src="media/${p.img[0]}.webp" alt="" loading="lazy">${p.clip ? `<video data-src="media/${p.clip}-tile.mp4" muted loop playsinline preload="none"></video>` : ''}` : `<span class="poster" aria-hidden="true">${esc(p.name)}</span>`;
 const card = p => `<a class="card ${p.size}" href="#${p.id}" data-id="${p.id}" style="${css(p)};view-transition-name:c-${p.id}"><div class="pic ${PIX.has(p.id) ? 'px' : ''}">${art(p)}<span class="tag">${canPlay(p) ? 'Play now' : canGet(p) ? 'Download' : esc(p.tag || (/^Playable/.test(p.status) ? 'Not out yet' : p.status))}</span></div><div class="info"><h3>${esc(p.name)}</h3><p>${esc(p.line)}</p></div></a>`;
-function grid() { const L = D.filter(p => p.kind !== 'app' && (pick.maker === 'all' || p.by === pick.maker) && (pick.get === 'all' || (pick.get === 'play' ? canPlay(p) : canGet(p))) && (!pick.q || [p.name, p.line, p.tech, ...p.about].join(' ').toLowerCase().includes(pick.q)));
+function grid() {
+  $('#clear').hidden = !pick.q && pick.maker === 'all' && pick.get === 'all';
+  const L = D.filter(p => p.kind !== 'app' && (pick.maker === 'all' || p.by === pick.maker) && (pick.get === 'all' || (pick.get === 'play' ? canPlay(p) : canGet(p))) && (!pick.q || [p.name, p.line, p.tech, ...p.about].join(' ').toLowerCase().includes(pick.q)));
   $('#count').textContent = `${L.length} ${L.length === 1 ? 'game or tool' : 'games, mods and tools'}`; $('#grid').classList.toggle('flat', L.length < D.filter(p => p.kind !== 'app').length); $('#grid').innerHTML = L.map(card).join('') || '<p class="empty">Nothing matches. Clear the search or choose Everything.</p>'; glance(); }
 const hov = (e, x) => { const c = e.target.closest?.('.card'); if (!c || c.contains(e.relatedTarget)) return; const v = c.querySelector('video'); if (!v || calm) return; if (x) { v.src ||= v.dataset.src; v.play().then(() => v.classList.add('on')).catch(() => {}); } else { v.classList.remove('on'); v.pause(); } };
 $('#grid').addEventListener('mouseover', e => hov(e, 1)); $('#grid').addEventListener('mouseout', e => hov(e, 0));
@@ -83,6 +92,18 @@ function log() { const L = U.filter(u => (!who || u.p.id === who) && (!only || u
 $('#sky').onclick = e => { const b = e.target.closest('button'); if (!b) return; only = only === b.dataset.d ? '' : b.dataset.d; for (const x of $('#sky').children) x.setAttribute('aria-pressed', x.dataset.d === only); log(); };
 $('#who').onchange = e => { who = e.target.value; only = ''; shown = 4; sky(); log(); }; $('#more').onclick = () => { shown += 5; log(); };
 sky(); log(); $('.scroll').scrollLeft = 9999;
+
+const sectionLinks = [...document.querySelectorAll('.top nav a')];
+function highlightSection() {
+  const current = sectionLinks.filter(a => $(a.hash).getBoundingClientRect().top <= innerHeight * .35).pop();
+  for (const link of sectionLinks) {
+    if (link === current) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+highlightSection();
+addEventListener('scroll',highlightSection,{passive:true});
+addEventListener('resize',highlightSection);
 if (!calm) { const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); [...$('#sky').children].forEach((b, i) => [...b.children].forEach((k, j) => k.animate([{transform:'translateY(-260px)', opacity:0}, {transform:'none', opacity:1}], {duration:420, delay:i * 28 + Math.min(j * 9, 500), easing:'cubic-bezier(.3,0,.6,1)', fill:'backwards'}))); }, {threshold:.4}); io.observe($('#sky')); }
 
 /* ---------- project sheet ---------- */

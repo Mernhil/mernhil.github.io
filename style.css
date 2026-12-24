@@ -6,6 +6,25 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Onest,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,p,ul{margin:0}img,video{max-width:100%;display:block}button,input,select{font:inherit;color:inherit}a{color:inherit}
 :focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+.band[id]{scroll-margin-top:-12px}
+@media(max-width:540px){
+  #library .tools .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  #library .tools .seg button{min-height:44px}
+  #library .tools .seg button:only-child,#library .tools .seg button:nth-child(3):last-child{grid-column:1/-1}
+  #library .tools input{font-size:16px}
+}
+.top.solid{box-shadow:0 1px 0 #ffffff20}
+.top nav a{position:relative}
+.top nav a::after{content:'';position:absolute;inset:auto 12% 3px;height:3px;background:var(--ac);transform:scaleX(0);transform-origin:left;transition:transform .22s ease-out}
+.top nav a[aria-current]::after{transform:scaleX(1)}
+.top nav a[aria-current]:hover{text-decoration:none}
+.results{display:flex;align-items:center;justify-content:space-between;min-height:48px}
+#clear,footer .up{color:inherit;text-decoration:underline;text-underline-offset:4px;padding-block:12px}
+#clear{background:none;border:none;font:inherit;cursor:pointer}
+footer a.logo{text-decoration:none}
+.app,.card,.round{touch-action:manipulation}
+@media(hover:hover){.app:focus-visible img{transform:translateY(-5px) rotate(-5deg)}}
+@media(prefers-reduced-motion:reduce){.top nav a::after{transition:none}}
 .skip{position:fixed;left:16px;top:-80px;z-index:30;background:var(--ac);color:var(--on);padding:12px 18px}.skip:focus{top:12px}
 .big,.head,.logo,.card h3,.app h3,.log h3{font-family:Anybody,Impact,sans-serif;font-weight:900;line-height:.92;text-wrap:balance}
 .band{padding:clamp(56px,8vw,120px) max(4.5vw,18px)}

@@ -42,7 +42,7 @@
     <div class="seg" id="get" role="group" aria-label="Availability"></div>
     <input id="q" type="search" placeholder="Search" aria-label="Search games">
   </div>
-  <p id="count" aria-live="polite"></p>
+  <div class="results"><p id="count" aria-live="polite"></p><button hidden id="clear" type="button">Clear filters</button></div>
   <div class="grid" id="grid"></div>
 </section>
 <section class="band apps" id="apps">
@@ -59,7 +59,7 @@
   <button class="btn" id="more">Show older updates</button>
 </section>
 </main>
-<footer class="band"><p class="logo">Mernhil</p><p id="foot"></p></footer>
+<footer class="band"><a class="logo" href="#" aria-label="Mernhil, back to top">Mernhil</a><p id="foot"></p><a href="#" class="up">Back to top ↑</a></footer>
 <dialog id="sheet" aria-labelledby="sheetName"></dialog>
 <div id="toast" role="status"></div>
 <noscript><p style="padding:2rem">This page needs JavaScript to show the projects.</p></noscript>
